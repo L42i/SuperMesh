@@ -235,9 +235,18 @@ def start_master():
                     alpha = (i / len(pts))
                     c = (int(0 * alpha), int(255 * alpha), int(0 * alpha))
                     cv2.line(canvas, pts[i], pts[i+1], c, 3)
-
-            # Dot & Label
-            dot_color = (0, 255, 0) if p.missed_frames == 0 else (0, 60, 0)
+                    
+            # dot colors
+            if p.left_raised and p.right_raised:
+                dot_color = (0, 255, 255)  # both: yellow
+            elif p.left_raised:
+                dot_color = (255, 0, 0)    # left: blue
+            elif p.right_raised:
+                dot_color = (0, 0, 255)    # right: red
+            else:
+                dot_color = (0, 255, 0)    # default: green
+            if p.missed_frames > 0:
+                dot_color = tuple(int(channel * 60 / 255) for channel in dot_color)
             cv2.circle(canvas, (px, pz), 15, dot_color, -1)
             #cv2.putText(canvas, f"ID:{p.id}", (px + 20, pz - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
             cv2.putText(canvas, f"Z: {p.z:.1f}m X: {p.x:.1f}m", (px + 20, pz + 15), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (180, 180, 180), 1)
