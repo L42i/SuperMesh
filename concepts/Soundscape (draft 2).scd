@@ -275,7 +275,7 @@ s.waitForBoot({
                         ) * move);
 
                     // top-right: rain on entry, and lightning the moment you step in
-                    storm = ~inCell.value(\tr, pos, -0.77, -1.035, 0.36, 0.625);
+                    storm = ~inCell.value(\tr, pos, -1.8, -1.0, 0.45, 0.45);
                     ~set.value(\rain, storm);
                     if((storm == 1) and: { ~armed } and: { (SystemClock.seconds - ~lastThunder) > ~thunderGap }, {
                         ~armed = false;
