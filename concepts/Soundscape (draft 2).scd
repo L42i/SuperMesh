@@ -7,6 +7,7 @@ s.waitForBoot({
         // Removing old synths
         if(~loop.notNil, { ~loop.stop });
         s.freeAll;
+        OSCdef.freeAll;
         // removes any old sounds still playing, so nothing gets "stuck" on
         s.sync;
 
