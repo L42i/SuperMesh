@@ -21,7 +21,7 @@ s.waitForBoot({
 
         ~vol = (            // volume of each sound, 0 to 1
             birds: 0.6, leaves: 0.5, rain: 0.5, drips: 0.5, waterfall: 0.7,
-            waves: 0.6, wind: 0.7, thunder: 0.8, mist: 0.3
+            waves: 0.6, wind: 0.7, thunder: 0.8, mist: 0.15
         );
 
         if(~loop.notNil, { ~loop.stop });
