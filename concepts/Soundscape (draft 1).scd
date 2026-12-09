@@ -5,7 +5,7 @@ s.waitForBoot({
     Routine({
 
         // ============ SETTINGS ====================================
-        ~soundFolder = "/Users/sunidhitumuluru/Downloads/Sounds/";
+        ~soundFolder = "/Users/yanlin/Documents/projects/SuperMesh/concepts/sounds/";
         // folder where your .wav files live (keep the slash at the end)
 
         ~flipX = 1;   // set to -1 if left/right feels mirrored
@@ -204,6 +204,7 @@ s.waitForBoot({
                 id = msg[1].asSymbol;
                 x = msg[2].asFloat;
                 z = msg[3].asFloat;
+				("id: " ++ id ++ "x: " ++ x ++ "z: " ++ z).postln;
 
                 if(~activeID.isNil, {
                     ~activeID = id;

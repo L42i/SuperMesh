@@ -237,12 +237,8 @@ def start_master():
                     cv2.line(canvas, pts[i], pts[i+1], c, 3)
                     
             # dot colors
-            if p.left_raised and p.right_raised:
-                dot_color = (0, 255, 255)  # both: yellow
-            elif p.left_raised:
-                dot_color = (255, 0, 0)    # left: blue
-            elif p.right_raised:
-                dot_color = (0, 0, 255)    # right: red
+            if p.left_raised or p.right_raised:
+                dot_color = (0, 255, 255)  # any hand raised: yellow
             else:
                 dot_color = (0, 255, 0)    # default: green
             if p.missed_frames > 0:
