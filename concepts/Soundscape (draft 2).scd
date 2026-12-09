@@ -43,14 +43,14 @@ s.waitForBoot({
         };
 
         ~files = ();
-        ~files[\birds]     = ~load.value("BirdsChirping.wav");
-        ~files[\leaves]    = ~load.value("Leaves.wav");
-        ~files[\rain]      = ~load.value("RainSound.wav");
-        ~files[\drips]     = ~load.value("WaterDrip(slow).wav");
-        ~files[\waterfall] = ~load.value("Waterfall.wav");
-        ~files[\waves]     = ~load.value("Waves.wav");
-        ~files[\wind]      = ~load.value("Wind(loopable).wav");
-        ~files[\thunder]   = ~load.value("Lightning.wav");
+        ~files[\birds]     = ~load.value("Birds2.wav");
+        ~files[\leaves]    = ~load.value("leaves2.wav");
+        ~files[\rain]      = ~load.value("RainSound2.wav");
+        ~files[\drips]     = ~load.value("drip(slow)2.wav");
+        ~files[\waterfall] = ~load.value("Waterfall2.wav");
+        ~files[\waves]     = ~load.value("waves2.wav");
+        ~files[\wind]      = ~load.value("wind2.wav");
+        ~files[\thunder]   = ~load.value("Lighting2.wav");
 
 
         // Blueprint for sounds
