@@ -6,12 +6,6 @@
 // Before running:
 //   1. Start Kuiper first, with a config whose "inputDevice" is "SuperCollider" (config/couch-204.json)
 //   2. Then run this whole block. It restarts the server once so it has enough output channels.
-//
-// Calibrating the room (once per camera setup, saved to soundscape-calibration.txt next to this file):
-//   stand on the sweet spot (middle of the speakers) and run   ~mark.value(\center)
-//   stand ~1.5 m toward the front (between speakers 1 and 2)   ~mark.value(\front)
-//   stand ~1.5 m to the left of the sweet spot                 ~mark.value(\left)
-// Until then the tracking axes are used as-is, so directions may be rotated or mirrored.
 
 (
 s = Server.default;
