@@ -3,9 +3,6 @@
 // stereo, each sound gets its own output channel, and SuperCollider tells Kuiper where in the
 // room that channel should come from. Kuiper turns that into the 13 speakers (VBAP).
 //
-//   cameras -> master_enhanced.py -> this script -> one channel per sound -> Kuiper -> speakers
-//                                         \-- /source/aed (where each sound is) --> Kuiper :6666
-//
 // Before running:
 //   1. Start Kuiper first, with a config whose "inputDevice" is "SuperCollider" (config/couch-204.json)
 //   2. Then run this whole block. It restarts the server once so it has enough output channels.
