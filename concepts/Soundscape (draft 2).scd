@@ -4,7 +4,7 @@ s = Server.default;
 s.waitForBoot({
     Routine({
 
-        // SETUP 
+        // Settings
         ~soundFolder = "/Users/sunidhitumuluru/Downloads/Sounds/";
         // folder where your .wav files live (keep the slash at the end)
 
@@ -21,14 +21,14 @@ s.waitForBoot({
 
         ~vol = (            // volume of each sound, 0 to 1
             birds: 0.6, leaves: 0.5, rain: 0.5, drips: 0.5, waterfall: 0.7,
-            waves: 0.6, wind: 0.7, thunder: 0.8, mist: 0.10
+            waves: 0.6, wind: 0.7, thunder: 0.8, mist: 0.3
         );
 
         if(~loop.notNil, { ~loop.stop });
         // if you re-run the script, stop the old update loop first
 
 
-        // LOADING SOUND FILES
+        // Loading sound files
         ~load = { |name|
             var path = ~soundFolder ++ name;
             var chans = 1;
@@ -43,17 +43,17 @@ s.waitForBoot({
         };
 
         ~files = ();
-        ~files[\birds]     = ~load.value("Birds2.wav");
-        ~files[\leaves]    = ~load.value("leaves2.wav");
-        ~files[\rain]      = ~load.value("RainSound2.wav");
-		~files[\drips]     = ~load.value("drip(slow)2.wav");
-        ~files[\waterfall] = ~load.value("Waterfall2.wav");
-        ~files[\waves]     = ~load.value("waves2.wav");
-        ~files[\wind]      = ~load.value("wind2.wav");
-        ~files[\thunder]   = ~load.value("Lightning2.wav");
+        ~files[\birds]     = ~load.value("BirdsChirping.wav");
+        ~files[\leaves]    = ~load.value("Leaves.wav");
+        ~files[\rain]      = ~load.value("RainSound.wav");
+        ~files[\drips]     = ~load.value("WaterDrip(slow).wav");
+        ~files[\waterfall] = ~load.value("Waterfall.wav");
+        ~files[\waves]     = ~load.value("Waves.wav");
+        ~files[\wind]      = ~load.value("Wind(loopable).wav");
+        ~files[\thunder]   = ~load.value("Lightning.wav");
 
 
-        // ============ STEP 2: SOUND BLUEPRINTS ============
+        // Blueprint for sounds
         // Each blueprint is made twice: "1" for mono files, "2" for stereo files
         [1, 2].do({ |n|
 
@@ -99,18 +99,19 @@ s.waitForBoot({
         });
 
         // the always-on mist: soft, high, airy noise with a slowly wandering volume
-        SynthDef(\mist, { |amp = 0.15, out = 0|
+        SynthDef(\mist, { |amp = 0.3, out = 0|
             var sig = { PinkNoise.ar }.dup(2);
             // soft, natural hiss (two separate streams, one per speaker)
-            var ebb = LFNoise1.kr(0.08).range(0.2, 1);
-            // slow volume drift, so it ebbs up and down
+            var ebb = LFNoise1.kr(0.08).range(0.3, 1);
+            // slow volume drift, so it ebbs up and down (never fully silent)
             var drift = LFNoise1.kr(0.05).range(3500, 7000);
             // brightness slowly wanders in a high range
             sig = LPF.ar(sig, drift);
             // rounds off the harshest top end
             sig = HPF.ar(sig, 1500);
             // cuts the low and mid body, leaving a thin, airy sound
-            Out.ar(out, sig * ebb * amp);
+            Out.ar(out, sig * ebb * amp * 3);
+            // the * 3 is makeup gain: the filters remove most of the noise's energy
         }).add;
 
         // the master volume: the both-hands silence + safety limiter
@@ -153,12 +154,12 @@ s.waitForBoot({
         // everything starts silent (amp = 0); the update loop below turns them up
 
         ~mist = Synth(\mist, [\out, ~bus, \amp, ~vol[\mist]], ~sceneGroup);
-        // saved in ~mist so you can tweak it live with ~mist.set(\amp, 0.08)
+        // always on. Tweak live with ~mist.set(\amp, 0.2)
 
         s.sync;
 
 
-        // OTHER MATH/HELPER
+        // Helper and math
         ~near = { |pos, cx, cz, radius|
             (1 - (((pos[0] - cx).squared + (pos[1] - cz).squared).sqrt / radius)).clip(0, 1)
         };
@@ -193,7 +194,7 @@ s.waitForBoot({
         };
 
 
-        //ONE PERSON ONLY
+        // OSC receivers
         ~activeID = nil;    // the one person we're following
         ~pos = nil;         // their latest [x, z]
         ~hands = [0, 0];    // their latest [left, right]
@@ -220,21 +221,31 @@ s.waitForBoot({
         }, '/people', recvPort: NetAddr.langPort);
 
         OSCdef(\sceneHands, { |msg|
-            if(msg[1] == ~activeID, {
-                ~hands = [msg[2].asInteger, msg[3].asInteger];
+            var l, r, new;
+            if(msg.size >= 4, {
+                l = if((msg[2] == 1) or: { msg[2] == true }, 1, 0);
+                r = if((msg[3] == 1) or: { msg[3] == true }, 1, 0);
+                // accepts 1/0 or true/false
+                new = [l, r];
+                if(new != ~hands, { ("HANDS " ++ new).postln });
+                // prints only when the hands change, so you can see messages arriving
+                ~hands = new;
+            }, {
+                ("Unexpected /hand message: " ++ msg).postln;
             });
+            // no ID check: we only follow one person, so any hand message counts
         }, '/hand', recvPort: NetAddr.langPort);
 
 
-        //UPDATING THE LOOP
+        // Updating the loop
         // 20 times a second: look at where the person is, then set every volume
         ~speed = 0;
         ~prev = nil;
-        ~armed = true;   // true = the next time you reach the storm centre, lightning can fire
+        ~armed = true;   // true = the next time you enter the storm square, lightning can fire
 
         ~loop = Routine({
             loop {
-                var pos, move, d, cliff, both;
+                var pos, move, storm, cliff, both;
 
                 pos = ~pos;   // just the one person's position (or nil if nobody)
 
@@ -263,15 +274,15 @@ s.waitForBoot({
                                 ~inCell.value(\bm, pos, 1.155, 0, 0.745, 0.41))
                         ) * move);
 
-                    // top-right: rain, plus lightning at the centre of the square
-                    ~set.value(\rain, ~inCell.value(\tr, pos, -0.77, -1.035, 0.36, 0.625));
-                    d = ((pos[0] + 0.77).squared + (pos[1] + 1.035).squared).sqrt;
-                    if((d < 0.25) and: { ~armed } and: { (SystemClock.seconds - ~lastThunder) > ~thunderGap }, {
+                    // top-right: rain on entry, and lightning the moment you step in
+                    storm = ~inCell.value(\tr, pos, -0.77, -1.035, 0.36, 0.625);
+                    ~set.value(\rain, storm);
+                    if((storm == 1) and: { ~armed } and: { (SystemClock.seconds - ~lastThunder) > ~thunderGap }, {
                         ~armed = false;
                         ~strike.value;
                     });
-                    if(d > 0.5, { ~armed = true });
-                    // lightning re-arms once you've stepped away from the centre
+                    if(storm == 0, { ~armed = true });
+                    // lightning re-arms once you've left the square
 
                     // bottom-left: birds, surrounding you near the flock's centre (1.155, 1.0)
                     ~set.value(\birds, ~near.value(pos, 1.155, 1.0, 1.0));
@@ -295,7 +306,7 @@ s.waitForBoot({
                         .do({ |k| ~set.value(k, 0) });
                 });
 
-                // both hands raised = fade everything out
+                // both hands raised = fade everything out (including the mist)
                 both = (~hands[0] == 1) and: { ~hands[1] == 1 };
                 ~master.set(\level, if(both, 0, 1));
 
