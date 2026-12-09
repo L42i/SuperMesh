@@ -24,9 +24,9 @@ s.waitForBoot({
         ~buffer = 0.15;       // how far past a square's edge you must go before its sound switches off
         ~cellOn = ();         // remembers which squares you're currently "in"
 
-        ~stormArea = [-1.8, -1.0, 0.5, 0.5];
+        ~stormArea = [-1.8, -1.0, 0.8, 0.8];
         // heavy rain AND lightning area: [centre x, centre z, half-width, half-height]
-        // = x from -2.3 to -1.3, z from 0.5 to 1.5
+    
         // (original top-right square from your image would be [-0.77, -1.035, 0.36, 0.625])
         ~stormDelay = 3;       // seconds you must stay in the storm area before lightning
         ~stormTimer = 0;       // counts how long you've been in the storm area
