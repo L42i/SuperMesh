@@ -4,7 +4,7 @@ s = Server.default;
 s.waitForBoot({
     Routine({
 
-        // Settings
+        //Settings of the sounds
         ~soundFolder = "/Users/sunidhitumuluru/Downloads/Sounds/";
         // folder where your .wav files live (keep the slash at the end)
 
@@ -30,7 +30,7 @@ s.waitForBoot({
         // if you re-run the script, stop the old update loop first
 
 
-        // Sound Files
+        // Loading sound files
         ~load = { |name|
             var path = ~soundFolder ++ name;
             var chans = 1;
@@ -55,7 +55,7 @@ s.waitForBoot({
         ~files[\thunder]   = ~load.value("Lighting2.wav");
 
 
-        // Sound blueprint
+        // Sound Blueprints
         // Each blueprint is made twice: "1" for mono files, "2" for stereo files
         [1, 2].do({ |n|
 
@@ -161,7 +161,7 @@ s.waitForBoot({
         s.sync;
 
 
-        // Helper maths
+        // Math/helper
         ~near = { |pos, cx, cz, radius|
             (1 - (((pos[0] - cx).squared + (pos[1] - cz).squared).sqrt / radius)).clip(0, 1)
         };
@@ -183,4 +183,148 @@ s.waitForBoot({
         ~set = { |key, amount|
             if(~sc[key].notNil, { ~sc[key].set(\amp, amount * ~vol[key]) });
         };
-        // sets a sound's volume (skipped if
+        // sets a sound's volume (skipped if its file is missing)
+
+        ~strike = {
+            var file = ~files[\thunder];
+            if(file.notNil, {
+                Synth("shot" ++ file[\chans],
+                    [\buf, file[\buf], \amp, ~vol[\thunder], \out, ~bus], ~sceneGroup);
+                "LIGHTNING".postln;
+            }, {
+                "Lightning file not loaded".postln;
+            });
+        };
+        // plays one lightning strike (and prints so you can see it fired)
+
+
+        // OSC Receiving
+        ~activeID = nil;    // the one person we're following
+        ~pos = nil;         // their latest [x, z]
+        ~hands = [0, 0];    // their latest [left, right]
+
+        OSCdef(\scenePerson, { |msg|
+            if(msg.size >= 4, {
+                if(~activeID.isNil, { ~activeID = msg[1] });
+                // nobody being followed yet: the first person to appear is it
+                if(msg[1] == ~activeID, {
+                    ~pos = [msg[2] * ~flipX, msg[3] * ~flipZ];
+                });
+                // messages about anyone else are ignored
+            });
+        }, '/person', recvPort: NetAddr.langPort);
+
+        OSCdef(\scenePeople, { |msg|
+            if(~activeID.notNil and: { msg[1..].includes(~activeID).not }, {
+                ~activeID = nil;
+                ~pos = nil;
+                ~hands = [0, 0];
+                ~cellOn = ();
+                // our person left: forget them, the next person to send data takes over
+            });
+        }, '/people', recvPort: NetAddr.langPort);
+
+        OSCdef(\sceneHands, { |msg|
+            var l, r, new;
+            if(msg.size >= 4, {
+                l = if((msg[2] == 1) or: { msg[2] == true }, 1, 0);
+                r = if((msg[3] == 1) or: { msg[3] == true }, 1, 0);
+                // accepts 1/0 or true/false
+                new = [l, r];
+                if(new != ~hands, { ("HANDS " ++ new).postln });
+                // prints only when the hands change, so you can see messages arriving
+                ~hands = new;
+            }, {
+                ("Unexpected /hand message: " ++ msg).postln;
+            });
+            // no ID check: we only follow one person, so any hand message counts
+        }, '/hand', recvPort: NetAddr.langPort);
+
+
+        // Updating the loop
+        // 20 times a second: look at where the person is, then set every volume
+        ~speed = 0;
+        ~prev = nil;
+
+        ~loop = Routine({
+            loop {
+                var pos, move, storm, cliff, both;
+
+                pos = ~pos;   // just the one person's position (or nil if nobody)
+
+                if(pos.notNil, {
+
+                    // how fast the person is moving (smoothed so jitter doesn't count)
+                    if(~prev.notNil, {
+                        ~speed = (~speed * 0.8)
+                            + (((pos - ~prev).squared.sum.sqrt / 0.05) * 0.2);
+                    });
+                    ~prev = pos;
+                    move = ((~speed - ~moveMin) / ~moveRange).clip(0, 1);
+                    // 0 = standing still, 1 = walking briskly
+
+                    // top-left: drips start on entry, waterfall builds toward the corner
+                    ~set.value(\waterfall, ~near.value(pos, -1.13, 1.59, 1.0));
+                    // louder as you approach the corner (-1.13, 1.59)
+                    ~set.value(\drips, ~inCell.value(\tl, pos, -0.77, 1.0, 0.36, 0.59));
+
+                    // top-middle, middle-left, middle-right, bottom-middle: leaves, only while moving
+                    ~set.value(\leaves,
+                        max(
+                            max(~inCell.value(\tm, pos, -0.77, 0, 0.36, 0.41),
+                                ~inCell.value(\ml, pos, 0, 1.0, 0.41, 0.59)),
+                            max(~inCell.value(\mr, pos, 0, -1.035, 0.41, 0.625),
+                                ~inCell.value(\bm, pos, 1.155, 0, 0.745, 0.41))
+                        ) * move);
+
+                    // storm area: heavy rain on entry, lightning once after 3 seconds
+                    // centre (-1.8, 1.0), half-width 0.5, half-height 0.5
+                    // = x from -2.3 to -1.3, z from 0.5 to 1.5
+                    storm = ~inCell.value(\tr, pos, -1.8, 1.0, 0.5, 0.5);
+                    ~set.value(\rain, storm);
+                    if(storm == 1, { ~stormTimer = ~stormTimer + 0.05 }, { ~stormTimer = 0 });
+                    // the loop runs every 0.05 sec, so this counts seconds spent in the square
+                    if((~stormTimer >= ~stormDelay) and: { ~stormDone.not }, {
+                        ~stormDone = true;
+                        ~strike.value;
+                    });
+                    if(storm == 0, { ~stormDone = false });
+                    // leaving the square resets both the timer and the "already fired" flag
+
+                    // bottom-left: birds, surrounding you near the flock's centre (1.155, 1.0)
+                    ~set.value(\birds, ~near.value(pos, 1.155, 1.0, 1.0));
+                    if(~sc[\birds].notNil, {
+                        ~sc[\birds].set(\spread, ~near.value(pos, 1.155, 1.0, 1.0));
+                    });
+
+                    // bottom-right: waves on entry, heavy windy echo near the cliff corner (1.90, -1.66)
+                    ~set.value(\waves, ~inCell.value(\br, pos, 1.155, -1.035, 0.745, 0.625));
+                    cliff = ~near.value(pos, 1.90, -1.66, 1.5);
+                    ~set.value(\wind, cliff.squared);
+                    // squared so wind only gets heavy when you're close to the cliff
+                    if(~sc[\wind].notNil, { ~sc[\wind].set(\echo, cliff) });
+
+                }, {
+                    // nobody in the space: everything goes quiet (mist stays)
+                    ~prev = nil;
+                    ~speed = 0;
+                    ~cellOn = ();
+                    ~stormTimer = 0;
+                    ~stormDone = false;
+                    [\waterfall, \drips, \leaves, \rain, \birds, \waves, \wind]
+                        .do({ |k| ~set.value(k, 0) });
+                });
+
+                // both hands raised = fade everything out (including the mist)
+                both = (~hands[0] == 1) and: { ~hands[1] == 1 };
+                ~master.set(\level, if(both, 0, 1));
+
+                0.05.wait;
+            }
+        }).play(SystemClock);
+
+        "SOUNDSCAPE READY".postln;
+
+    }).play(SystemClock);
+});
+)
