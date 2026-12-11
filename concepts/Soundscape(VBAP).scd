@@ -16,7 +16,7 @@ s.waitForBoot({
         s.sync;
 
         // Settings
-        ~soundFolder = "/SuperMesh/concepts/sounds/";
+        ~soundFolder = "/home/l42i/Documents/SuperMesh/concepts/sounds/";
         // folder where your .wav files live (keep the slash at the end)
 
         ~flipX = 1;   // set to -1 if left/right feels mirrored
