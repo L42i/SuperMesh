@@ -7,12 +7,11 @@ s.waitForBoot({
         // Removing old synths
         if(~loop.notNil, { ~loop.stop });
         s.freeAll;
-        OSCdef.freeAll;
         // removes any old sounds still playing, so nothing gets "stuck" on
         s.sync;
 
         // Settings
-        ~soundFolder = "/Users/sunidhitumuluru/Downloads/Sounds/";
+        ~soundFolder = "/SuperMesh/concepts/sounds/";
         // folder where your .wav files live (keep the slash at the end)
 
         ~flipX = 1;   // set to -1 if left/right feels mirrored
@@ -24,9 +23,9 @@ s.waitForBoot({
         ~buffer = 0.15;       // how far past a square's edge you must go before its sound switches off
         ~cellOn = ();         // remembers which squares you're currently "in"
 
-        ~stormArea = [-1.8, -1.0, 0.8, 0.8];
+        ~stormArea = [-1.8, -1.0, 1, 1];
         // heavy rain AND lightning area: [centre x, centre z, half-width, half-height]
-    
+        // = x from -2.3 to -1.3, z from 0.5 to 1.5
         // (original top-right square from your image would be [-0.77, -1.035, 0.36, 0.625])
         ~stormDelay = 3;       // seconds you must stay in the storm area before lightning
         ~stormTimer = 0;       // counts how long you've been in the storm area
@@ -62,7 +61,7 @@ s.waitForBoot({
         ~files[\wind]      = ~load.value("wind2.wav");
         ~files[\thunder]   = ~load.value("Lighting2.wav");
         if(~files[\thunder].isNil, {
-            ~files[\thunder] = ~load.value("Lighting2.wav");
+            ~files[\thunder] = ~load.value("Lightning2.wav");
             // second try, in case the file is spelled "Lightning2"
         });
 
@@ -221,9 +220,9 @@ s.waitForBoot({
 
         OSCdef(\sceneHands, { |msg|
             var l, r, new;
-            if(msg.size >= 4, {
-                l = if((msg[2] == 1) or: { msg[2] == true }, 1, 0);
-                r = if((msg[3] == 1) or: { msg[3] == true }, 1, 0);
+            if(msg.size >= 6, {
+                l = if((msg[4] == 1) or: { msg[4] == true }, 1, 0);
+                r = if((msg[5] == 1) or: { msg[5] == true }, 1, 0);
                 new = [l, r];
                 if(new != ~hands, { ("HANDS " ++ new).postln });
                 ~hands = new;
@@ -232,7 +231,7 @@ s.waitForBoot({
             }, {
                 ("Unexpected /hand message: " ++ msg).postln;
             });
-        }, '/hand', recvPort: NetAddr.langPort);
+        }, '/person', recvPort: NetAddr.langPort);
 
 
         // Update the loop
